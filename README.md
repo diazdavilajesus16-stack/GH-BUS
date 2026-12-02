@@ -43,6 +43,9 @@ python manage.py createcachetable   # tabla del contador de intentos de login
 python manage.py createsuperuser
 python manage.py runserver
 ```
+- Para usar Supabase, crea el proyecto y pega su URI PostgreSQL en `backend/.env` como `DATABASE_URL`;
+  conserva `DB_ENGINE=postgres`. En Render configura esas mismas variables en el servicio backend, nunca en el frontend.
+- `migrate` crea el esquema, **no copia los registros de MySQL**. La base de Supabase se preparó sin registros históricos; si después necesitas recuperarlos, importa un respaldo antes de usarla con datos reales.
 - Salud del servicio: http://localhost:8000/api/health/
 - Swagger: http://localhost:8000/api/docs/
 - Pruebas locales con SQLite: `$env:DB_ENGINE="sqlite"; python manage.py test; Remove-Item Env:DB_ENGINE`

@@ -4,7 +4,6 @@ Toda la configuración sensible se lee de variables de entorno (backend/.env).
 """
 from datetime import timedelta
 from pathlib import Path
-import dj_database_url
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -93,21 +92,43 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # --------------------------------------------------------------------------
-# Base de datos
+# PostgreSQL es la base de producción (Supabase). SQLite se reserva para
+# pruebas rápidas; MySQL queda disponible para el entorno local anterior.
 # --------------------------------------------------------------------------
+DB_ENGINE = env("DB_ENGINE", default="postgresql").lower()
 DATABASE_URL = env("DATABASE_URL", default="")
 
-if DATABASE_URL:
-    # 1. Si hay una URL (Render, Supabase, etc.), la usamos directamente.
+if DB_ENGINE == "sqlite":
     DATABASES = {
-        "default": dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=60,
-            conn_health_checks=True,
-        )
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
     }
-else:
-    # 2. Si no hay URL, usamos la configuración local de MySQL (Docker)
+elif DATABASE_URL:
+    DATABASES = {"default": env.db_url("DATABASE_URL")}
+    if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+        raise ImproperlyConfigured("DATABASE_URL debe apuntar a una base de datos PostgreSQL.")
+    DATABASES["default"].update(
+        {
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
+        }
+    )
+elif DB_ENGINE in {"postgres", "postgresql"}:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("DB_NAME", default="ghbus"),
+            "USER": env("DB_USER", default="ghbus_user"),
+            "PASSWORD": env("DB_PASSWORD", default=""),
+            "HOST": env("DB_HOST", default="127.0.0.1"),
+            "PORT": env("DB_PORT", default="5432"),
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
+        }
+    }
+elif DB_ENGINE == "mysql":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
@@ -124,8 +145,22 @@ else:
             },
         }
     }
+else:
+    raise ImproperlyConfigured(
+        f"DB_ENGINE no reconocido: {DB_ENGINE}. Usa postgresql, postgres, mysql o sqlite."
+    )
 
-# Desactivado para que la auditoría de peticiones rechazadas no se revierta
+MYSQL_SOURCE_URL = env("MYSQL_SOURCE_URL", default="")
+if MYSQL_SOURCE_URL and DB_ENGINE != "sqlite":
+    mysql_source = env.db_url("MYSQL_SOURCE_URL")
+    if mysql_source["ENGINE"] != "django.db.backends.mysql":
+        raise ImproperlyConfigured("MYSQL_SOURCE_URL debe apuntar a la base MySQL anterior.")
+    mysql_source["CONN_MAX_AGE"] = 0
+    DATABASES["mysql_source"] = mysql_source
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# La auditoría de peticiones rechazadas no debe revertirse al terminar la petición.
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
 
 # Caché en base de datos: compartida entre los procesos de Gunicorn

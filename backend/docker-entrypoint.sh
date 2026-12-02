@@ -1,5 +1,5 @@
 #!/bin/sh
-# Aplica las migraciones de Django contra PostgreSQL y arranca Gunicorn.
+# Aplica las migraciones y asegura la tabla de caché antes de iniciar Gunicorn.
 set -e
 python manage.py migrate --fake-initial --noinput
 # Tabla de caché (contador de intentos de login). Es idempotente.

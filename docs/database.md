@@ -166,7 +166,7 @@ ciudad
   nombre · departamento · activa
   UQ (nombre, departamento)
 
-tipo_servicio                             -- p. ej. Bus Cama, Semi-Cama o Estándar
+tipo_servicio                             -- p. ej. Económico, Estándar, Semi-Cama, Bus Cama o Comfort Class
   codigo UQ · nombre · descripcion · activo
 
 ruta

@@ -513,11 +513,11 @@ class AlertasTests(Base):
 
 
 class ConcurrenciaTests(TransactionTestCase):
-    """Comprueba que el bloqueo de fila evita asignar el mismo bus a viajes que se cruzan."""
+    """Comprueba que los bloqueos de fila evitan asignaciones simultáneas incompatibles."""
 
     def test_un_solo_viaje_gana_el_bus(self):
-        if connection.vendor != "postgresql":
-            self.skipTest("La concurrencia real se prueba en PostgreSQL (SQLite serializa todo).")
+        if not connection.features.has_select_for_update:
+            self.skipTest("La base de datos no ofrece bloqueos de fila.")
         admin = User.objects.create_user("adm", "a@e.pe", CLAVE)
         ciudad_a, ciudad_b = Ciudad.objects.create(nombre="A", departamento="X"), Ciudad.objects.create(nombre="B", departamento="X")
         servicio = TipoServicio.objects.create(codigo="S", nombre="S")

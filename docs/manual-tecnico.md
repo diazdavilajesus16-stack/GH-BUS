@@ -61,6 +61,8 @@ Este comando carga también el catálogo y añade `DEMO-001` con una plantilla i
 | `realtime` | Node valida los mensajes firmados de Django y distribuye eventos Socket.IO. No decide disponibilidad ni estados. | Solo red interna |
 | PostgreSQL | Supabase persiste la aplicación; Django es el único escritor. | Conexión TLS saliente |
 
+Para conectar Django a Supabase, configura `DB_ENGINE=postgresql` y `DATABASE_URL` en `backend/.env`. En Render, define la URL solo en las variables privadas del backend; no la expongas al frontend.
+
 Las reglas de compra, asignación, embarque y caja se deben validar en Django; el navegador y Socket.IO solo presentan cambios.
 
 ## 5. Roles y relaciones de datos

@@ -63,7 +63,7 @@ services:
     restart: unless-stopped
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
       realtime:
         condition: service_healthy
     ports:

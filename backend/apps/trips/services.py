@@ -3,8 +3,7 @@
 Toda operación que compromete un vehículo o un conductor:
   1. abre una transacción,
   2. bloquea la fila del viaje y luego la del recurso (siempre en ese orden: evita interbloqueos),
-  3. recién entonces busca cruces. Sin el bloqueo PostgreSQL deja asignar el mismo bus a viajes cruzados
-     (verificado en el Paso 8: 30 de 30 intentos simultáneos pasaban).
+  3. recién entonces busca cruces. El bloqueo es necesario para evitar asignaciones simultáneas incompatibles.
 """
 import uuid
 from datetime import date, datetime, timedelta

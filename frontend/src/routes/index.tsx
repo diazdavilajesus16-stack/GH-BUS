@@ -101,13 +101,11 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  
   // 👇 RUTA AGREGADA PARA EL MAPA DE ASIENTOS 👇
   {
     element: <ProtectedRoute roles={['administrador', 'cajero', 'cliente']} />,
     children: [{ path: '/reservar/:tripId', element: <ReservaPage /> }],
   },
-  
   { path: '/403', element: <ForbiddenPage /> },
   { path: '*', element: <NotFoundPage /> },
 ])
