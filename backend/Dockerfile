@@ -21,8 +21,10 @@ COPY . .
 RUN DJANGO_SECRET_KEY=build-only DB_ENGINE=sqlite JWT_SIGNING_KEY=build-only \
     python manage.py collectstatic --noinput
 
-# Usuario sin privilegios
-RUN useradd --system --no-create-home --uid 10001 app && chmod +x docker-entrypoint.sh
+# Usuario sin privilegios y corrección de saltos de línea (CRLF a LF) para el script
+RUN useradd --system --no-create-home --uid 10001 app \
+    && sed -i 's/\r$//' docker-entrypoint.sh \
+    && chmod +x docker-entrypoint.sh
 USER app
 
 EXPOSE 8000
