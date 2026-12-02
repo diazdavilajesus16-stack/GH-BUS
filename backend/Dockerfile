@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# Herramientas para compilar mysqlclient (driver de MySQL)
+# mysqlclient se conserva para exportar datos de la instancia MySQL anterior.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential pkg-config default-libmysqlclient-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -26,6 +26,6 @@ USER app
 
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
-    CMD python -c "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/health/', headers={'Host': 'localhost'}), timeout=4)"
+    CMD python -c "import os, urllib.request; port=os.environ.get('PORT', '8000'); urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/api/health/', headers={'Host': 'localhost'}), timeout=4)"
 
 ENTRYPOINT ["./docker-entrypoint.sh"]

@@ -2,7 +2,7 @@
 
 ## 1. Propósito y límites
 
-Guía para ejecutar la versión local de presentación y preparar una demostración controlada. El sistema usa React/TypeScript, Django REST Framework, Node.js/Socket.IO y MySQL 8.4 mediante Docker Compose.
+Guía para ejecutar la versión local de presentación y preparar una demostración controlada. El sistema usa React/TypeScript, Django REST Framework, Node.js/Socket.IO y PostgreSQL en Supabase.
 
 Esta versión **no debe ponerse en producción**: Yape/Visa son pagos simulados, no hay integración bancaria ni reembolsos, el envío SMTP no está configurado por defecto y no existe GPS en vivo. El catálogo cargado por `cargar_catalogo_ghbus` refleja datos proporcionados por la usuaria y no ha sido verificado independientemente; los montos son precios referenciales desde. Las tarifas iniciales solo corresponden a Estándar / Económico. `cargar_demo` añade activos ilustrativos para pruebas locales.
 
@@ -11,7 +11,7 @@ Esta versión **no debe ponerse en producción**: Yape/Visa son pagos simulados,
 - Windows 10/11 con Docker Desktop y Docker Compose v2.
 - Git para obtener el proyecto.
 - Node.js 22+ solo si se desea ejecutar frontend o realtime fuera de Docker.
-- Puertos locales 8080 y 3307 disponibles (el segundo es solo para MySQL local).
+- Puerto local 8080 disponible y acceso saliente a Supabase PostgreSQL.
 
 ## 3. Arranque local en PowerShell
 
@@ -21,14 +21,14 @@ Desde la raíz del repositorio:
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Abre `.env` y define secretos propios para `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY` y `REALTIME_HMAC_SECRET`. No los compartas ni los subas al repositorio. Después:
+Abre `.env` y define `DATABASE_URL` con la URL PostgreSQL de Supabase (con `sslmode=require`), además de secretos propios para `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY` y `REALTIME_HMAC_SECRET`. No los compartas ni los subas al repositorio. Después:
 
 ```powershell
 docker compose up -d --build
 docker compose ps
 ```
 
-Espera a que `db`, `backend`, `realtime` y `web` aparezcan saludables. La aplicación está en `http://localhost:8080`; la API responde en `http://localhost:8080/api/health/`.
+Espera a que `backend`, `realtime` y `web` aparezcan saludables. La aplicación está en `http://localhost:8080`; la API responde en `http://localhost:8080/api/health/`.
 
 El backend aplica migraciones al arrancar. Para crear el primer administrador:
 
@@ -59,7 +59,7 @@ Este comando carga también el catálogo y añade `DEMO-001` con una plantilla i
 | `web` | Nginx sirve React y enruta las peticiones. Es el único servicio publicado por Compose. | `http://localhost:8080` |
 | `backend` | Django valida sesión, roles y reglas; es el único escritor de negocio en la base de datos. | Solo red interna; API bajo `/api/` |
 | `realtime` | Node valida los mensajes firmados de Django y distribuye eventos Socket.IO. No decide disponibilidad ni estados. | Solo red interna |
-| `db` | MySQL 8.4 persiste la aplicación. | `127.0.0.1:3307` en la configuración local |
+| PostgreSQL | Supabase persiste la aplicación; Django es el único escritor. | Conexión TLS saliente |
 
 Las reglas de compra, asignación, embarque y caja se deben validar en Django; el navegador y Socket.IO solo presentan cambios.
 
@@ -94,14 +94,14 @@ Los comandos siguientes no eliminan la base de datos principal:
 ```powershell
 docker compose exec backend python manage.py check
 docker compose exec backend python manage.py makemigrations --check --dry-run
-docker compose run --build --no-deps --rm -e DB_NAME=ghbus_validation --entrypoint python backend manage.py test
+docker compose run --build --no-deps --rm -e DB_ENGINE=sqlite --entrypoint python backend manage.py test
 npm test --prefix frontend
 npm run build --prefix frontend
 npm test --prefix realtime
 npm run typecheck --prefix realtime
 ```
 
-La prueba usa una base temporal `test_ghbus_validation`, separada de la base local `MYSQL_DATABASE`; Django la elimina al terminar. No uses `docker compose down -v`: elimina el volumen MySQL y los datos locales.
+Las pruebas usan SQLite para no crear bases de datos temporales en Supabase. El antiguo volumen MySQL no se usa ni se borra con este Compose; consérvalo junto con una copia de seguridad hasta verificar la importación.
 
 ## 8. Diagnóstico
 
@@ -113,7 +113,7 @@ docker compose logs --tail=100 web
 ```
 
 - **Web no abre:** comprueba que `web` esté saludable y el puerto configurado en `.env`.
-- **Error de conexión/API:** comprueba `backend`, `db` y `/api/health/`.
+- **Error de conexión/API:** comprueba `backend`, el estado de Supabase y `/api/health/`.
 - **Sin eventos en tiempo real:** comprueba `realtime`; vuelve a cargar la vista para obtener el estado actual desde Django.
 - **Restablecimiento de contraseña sin correo:** por defecto el mensaje se registra en la consola del backend. Configura SMTP antes de necesitar correo saliente.
 - **Migración pendiente:** revisa el log de `backend`; no edites la base manualmente.

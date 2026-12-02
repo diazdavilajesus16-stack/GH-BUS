@@ -513,11 +513,11 @@ class AlertasTests(Base):
 
 
 class ConcurrenciaTests(TransactionTestCase):
-    """Sin bloqueo de fila, MySQL deja asignar el mismo bus a viajes que se cruzan (Paso 8: 30 de 30)."""
+    """Comprueba que el bloqueo de fila evita asignar el mismo bus a viajes que se cruzan."""
 
     def test_un_solo_viaje_gana_el_bus(self):
-        if connection.vendor != "mysql":
-            self.skipTest("La concurrencia real solo se prueba en MySQL (SQLite serializa todo).")
+        if connection.vendor != "postgresql":
+            self.skipTest("La concurrencia real se prueba en PostgreSQL (SQLite serializa todo).")
         admin = User.objects.create_user("adm", "a@e.pe", CLAVE)
         ciudad_a, ciudad_b = Ciudad.objects.create(nombre="A", departamento="X"), Ciudad.objects.create(nombre="B", departamento="X")
         servicio = TipoServicio.objects.create(codigo="S", nombre="S")
