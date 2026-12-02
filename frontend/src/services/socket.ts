@@ -1,6 +1,10 @@
 import { io, type Socket } from 'socket.io-client'
 import { env } from '@/config/env'
+<<<<<<< HEAD
 import { refreshAccessToken } from './authService'
+=======
+import { refreshSession } from './authService'
+>>>>>>> feature/modulo-comercial-frontend
 import { SESSION_EXPIRED_EVENT } from './http'
 import { clearTokens, getAccessToken } from './tokenStore'
 
@@ -35,7 +39,11 @@ export function getSocket(): Socket {
     if (err.message !== 'unauthorized' || authRetries >= MAX_AUTH_RETRIES) return
     authRetries += 1
     try {
+<<<<<<< HEAD
       await refreshAccessToken()
+=======
+      await refreshSession()
+>>>>>>> feature/modulo-comercial-frontend
     } catch {
       clearTokens()
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))

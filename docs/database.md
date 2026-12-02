@@ -1,7 +1,15 @@
+<<<<<<< HEAD
 # Modelo de datos de GH BUS
 
 Diseño de la base de datos (Paso 8). Motor: **MySQL 8.4 / InnoDB**, `utf8mb4`. Acceso y escritura únicamente a través del ORM de Django.
 Este documento es el contrato: los modelos de cada app se escriben a partir de él.
+=======
+# Modelo conceptual de datos de GH BUS
+
+> **Nota de vigencia:** este documento conserva el diseño inicial y puede describir entidades todavía no implementadas o nombres distintos a los actuales. No es el contrato del esquema físico. Para conocer las tablas reales y sus cambios, usa los modelos y migraciones de Django; estos son la fuente de verdad de la aplicación.
+
+Este documento conserva decisiones del diseño inicial para **MySQL 8.4 / InnoDB**; no describe el motor actualmente desplegado. La aplicación usa PostgreSQL en Supabase y sus modelos/migraciones de Django son la fuente de verdad del esquema físico. Para instalación, migración de datos y límites de la demostración, consulta el [manual técnico](manual-tecnico.md).
+>>>>>>> feature/modulo-comercial-frontend
 
 ## 0. Convenciones
 
@@ -165,7 +173,11 @@ ciudad
   nombre · departamento · activa
   UQ (nombre, departamento)
 
+<<<<<<< HEAD
 tipo_servicio                             -- p. ej. Comfort Class
+=======
+tipo_servicio                             -- p. ej. Económico, Estándar, Semi-Cama, Bus Cama o Comfort Class
+>>>>>>> feature/modulo-comercial-frontend
   codigo UQ · nombre · descripcion · activo
 
 ruta
@@ -547,9 +559,17 @@ transacción atómica:
 ## 8. Fuera del alcance de la versión 1
 Venta por tramos · sobreventa · varias monedas · varias empresas · encomiendas/equipaje · programa de puntos · asientos con reglas de género.
 
+<<<<<<< HEAD
 ## 9. Verificación del diseño contra MySQL real
 
 El script [`verificacion_diseno.py`](verificacion_diseno.py) construye las tablas críticas con las restricciones de este documento y las ataca con conexiones simultáneas. Resultado: **35 de 35 comprobaciones pasan** (MySQL 8.0.46).
+=======
+## 9. Verificación histórica del diseño contra MySQL
+
+La verificación de esta sección es histórica y **no valida el despliegue PostgreSQL actual**.
+
+El script [`verificacion_diseno.py`](verificacion_diseno.py) construye las tablas críticas con las restricciones de este documento y las ataca con conexiones simultáneas. Resultado registrado: **35 de 35 comprobaciones pasan** (MySQL 8.0.46).
+>>>>>>> feature/modulo-comercial-frontend
 
 | Qué se comprobó | Resultado |
 |---|---|
@@ -562,7 +582,27 @@ El script [`verificacion_diseno.py`](verificacion_diseno.py) construye las tabla
 | 30 intentos de asignar el mismo bus a viajes solapados | Con bloqueo de fila gana 1. **Sin bloqueo, MySQL dejó asignar los 30**: confirma que el bloqueo del §6.4 es indispensable |
 | Dos cajas abiertas del mismo cajero | Rechazado |
 
+<<<<<<< HEAD
 Para repetirlo contra el MySQL de Docker (8.4), ver las instrucciones al inicio del script. Crea y borra solo la base temporal `proto`.
+=======
+El script solo sirve para reproducir aquella verificación MySQL; no lo ejecutes contra Supabase.
+
+## 9.1 Cambios al implementar (Paso 10, parte 1)
+Modelos escritos para `routes`, `fleet`, `drivers` y `operations.configuracion`. Diferencias respecto al diseño:
+- `regla_precio` (temporada/horario/demanda) **se difiere** hasta el módulo Comercial; hoy el precio sale solo de `tarifa`.
+- `documento_vehicular.archivo` **se omite**: aún no hay almacenamiento de archivos.
+- `mantenimiento.fecha_inicio/fecha_fin` son `DATE` (el diseño no fijaba el tipo).
+- `incidencia` ya existe (parte 2). `posicion_unidad` y `notificacion` **no** se construyeron: el aviso en vivo usa Socket.IO sin tabla.
+- La no superposición de **tarifas** se valida en el serializador (no con bloqueo de fila): solo la edita el administrador.
+
+## 9.2 Cambios al implementar (Paso 10, parte 2)
+Modelos `viaje`, `asignacion_conductor`, `viaje_estado_historial` (app `trips`) e `incidencia`.
+- El tipo de turno `TURNO` no bloquea la asignación; sí `DESCANSO` y `VACACIONES`. El hueco mínimo entre viajes de un conductor es el mayor entre el margen entre viajes y el descanso mínimo.
+- El documento bloqueante debe estar vigente hasta la **llegada** del viaje, no solo a la salida.
+- `precio_base` se congela desde la tarifa al crear el viaje; solo se edita en Programado/Confirmado.
+- Restricciones en BD: (horario, salida_programada) único; llegada > salida; EN_EMBARQUE/EN_RUTA exigen vehículo; precio ≥ 0.
+- Cancelar un viaje aún no trata boletos (llega con Comercial).
+>>>>>>> feature/modulo-comercial-frontend
 
 ## 10. Pendiente de definir con la empresa
 Política de cancelación y reembolsos · categorías de licencia exigidas · descanso mínimo de conductores · series de comprobantes asignadas por SUNAT/Nubefact · logotipo vectorial oficial.

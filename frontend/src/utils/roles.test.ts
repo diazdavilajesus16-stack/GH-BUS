@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { AuthUser } from '@/types/auth'
+<<<<<<< HEAD
 import { hasAnyRole, toRoles } from './roles'
 
 const usuario = (...roles: AuthUser['roles']): AuthUser => ({ id: '1', roles })
+=======
+import { hasAnyRole, homePathFor, toRoles } from './roles'
+
+const usuario = (...roles: AuthUser['roles']): AuthUser => ({ id: 1, username: 'u', email: 'u@e.pe', first_name: '', last_name: '', telefono: '', roles })
+>>>>>>> feature/modulo-comercial-frontend
 
 describe('toRoles', () => {
   it('descarta valores que no son roles válidos', () => {
@@ -27,3 +33,15 @@ describe('hasAnyRole', () => {
     expect(hasAnyRole(usuario(), ['administrador'])).toBe(false)
   })
 })
+<<<<<<< HEAD
+=======
+
+describe('homePathFor', () => {
+  it('personal al panel, cliente (o sin rol) a su cuenta', () => {
+    expect(homePathFor(usuario('cajero'))).toBe('/panel')
+    expect(homePathFor(usuario('cliente', 'despachador'))).toBe('/panel')
+    expect(homePathFor(usuario('cliente'))).toBe('/mi-cuenta')
+    expect(homePathFor(usuario())).toBe('/mi-cuenta')
+  })
+})
+>>>>>>> feature/modulo-comercial-frontend
