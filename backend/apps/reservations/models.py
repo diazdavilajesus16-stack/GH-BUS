@@ -18,7 +18,6 @@ class Reservation(models.Model):
         ('EXPIRED', 'Expirada'),
         ('CANCELLED', 'Cancelada'),
     ]
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     trip = models.ForeignKey(Viaje, on_delete=models.PROTECT, related_name='reservations')
     usuario = models.ForeignKey(
@@ -48,6 +47,5 @@ class Reservation(models.Model):
 class ReservationSeat(models.Model):
     reservation = models.ForeignKey(Reservation, on_delete=models.CASCADE, related_name='seats')
     seat_number = models.PositiveIntegerField()
-
     class Meta:
         unique_together = ('reservation', 'seat_number')

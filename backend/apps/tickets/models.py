@@ -11,7 +11,6 @@ class Ticket(models.Model):
         ('CANCELLED', 'Anulado'),
         ('EXPIRED', 'Expirado'),
     ]
-
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     reservation = models.ForeignKey(Reservation, on_delete=models.CASCADE, related_name='tickets')
     passenger = models.ForeignKey(Passenger, on_delete=models.PROTECT, related_name='tickets')

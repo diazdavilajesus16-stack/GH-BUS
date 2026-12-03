@@ -15,14 +15,12 @@ urlpatterns = [
     path("", include("apps.drivers.urls")),
     path("", include("apps.operations.urls")),
     path("", include("apps.trips.urls")),
-
     # 👇 MÓDULO COMERCIAL: MAPA DE ASIENTOS Y RESERVAS 👇
     path("", include("apps.reservations.urls")),
     path("", include("apps.tickets.urls")),
     path("", include("apps.passengers.urls")),
     path("", include("apps.finance.urls")),
     path("", include("apps.reports.urls")),
-
     # Bitácora de auditoría
     path("", include("apps.audit.urls")),
     # Documentación OpenAPI / Swagger

@@ -2,7 +2,7 @@
 
 > **Nota de vigencia:** este documento conserva el diseño inicial y puede describir entidades todavía no implementadas o nombres distintos a los actuales. No es el contrato del esquema físico. Para conocer las tablas reales y sus cambios, usa los modelos y migraciones de Django; estos son la fuente de verdad de la aplicación.
 
-El diseño inicial planteaba **MySQL 8.4 / InnoDB**, `utf8mb4`, con acceso de negocio a través del ORM de Django. La aplicación se está preparando para PostgreSQL en Supabase; las notas de MySQL en este documento describen decisiones históricas y no sustituyen las migraciones de Django ni la verificación de portabilidad. Para instalación y límites, consulta el [manual técnico](manual-tecnico.md).
+Este documento conserva decisiones del diseño inicial para **MySQL 8.4 / InnoDB**; no describe el motor actualmente desplegado. La aplicación usa PostgreSQL en Supabase y sus modelos/migraciones de Django son la fuente de verdad del esquema físico. Para instalación, migración de datos y límites de la demostración, consulta el [manual técnico](manual-tecnico.md).
 
 ## 0. Convenciones
 
@@ -548,9 +548,11 @@ transacción atómica:
 ## 8. Fuera del alcance de la versión 1
 Venta por tramos · sobreventa · varias monedas · varias empresas · encomiendas/equipaje · programa de puntos · asientos con reglas de género.
 
-## 9. Verificación del diseño contra MySQL real
+## 9. Verificación histórica del diseño contra MySQL
 
-El script [`verificacion_diseno.py`](verificacion_diseno.py) construye las tablas críticas con las restricciones de este documento y las ataca con conexiones simultáneas. Resultado: **35 de 35 comprobaciones pasan** (MySQL 8.0.46).
+La verificación de esta sección es histórica y **no valida el despliegue PostgreSQL actual**.
+
+El script [`verificacion_diseno.py`](verificacion_diseno.py) construye las tablas críticas con las restricciones de este documento y las ataca con conexiones simultáneas. Resultado registrado: **35 de 35 comprobaciones pasan** (MySQL 8.0.46).
 
 | Qué se comprobó | Resultado |
 |---|---|
@@ -563,7 +565,7 @@ El script [`verificacion_diseno.py`](verificacion_diseno.py) construye las tabla
 | 30 intentos de asignar el mismo bus a viajes solapados | Con bloqueo de fila gana 1. **Sin bloqueo, MySQL dejó asignar los 30**: confirma que el bloqueo del §6.4 es indispensable |
 | Dos cajas abiertas del mismo cajero | Rechazado |
 
-Para repetirlo contra el MySQL de Docker (8.4), ver las instrucciones al inicio del script. Crea y borra solo la base temporal `proto`.
+El script solo sirve para reproducir aquella verificación MySQL; no lo ejecutes contra Supabase.
 
 ## 9.1 Cambios al implementar (Paso 10, parte 1)
 Modelos escritos para `routes`, `fleet`, `drivers` y `operations.configuracion`. Diferencias respecto al diseño:

@@ -8,7 +8,7 @@ Sistema web integral de gestión de transporte interprovincial.
 | Frontend | React + Vite + TypeScript + Tailwind | `frontend/` |
 | Backend principal | Python + Django REST Framework | `backend/` |
 | Servicio en tiempo real | Node.js + Express + Socket.IO (TypeScript) | `realtime/` |
-| Base de datos | PostgreSQL en Supabase (destino); MySQL se conserva para el entorno Docker/datos actuales | Supabase / `docker-compose.yml` |
+| Base de datos | PostgreSQL | Supabase |
 | Orquestación | Docker Compose | `docker-compose.yml` |
 
 Django centraliza la lógica de negocio y es el único que escribe en operaciones críticas. Node.js solo gestiona tiempo real.
@@ -25,14 +25,11 @@ Django centraliza la lógica de negocio y es el único que escribe en operacione
 
 ## Puesta en marcha (desarrollo)
 
-### 1. Base de datos MySQL (Docker)
+### 1. Configurar PostgreSQL (Supabase)
 ```bash
-cp .env.example .env          # edita las contraseñas
-docker compose up -d db
-docker compose ps             # debe mostrar "healthy"
+cp .env.example .env          # pega DATABASE_URL de Supabase
 ```
-> MySQL se mantiene como entorno local legado. La base de Supabase se inicializó sin importar registros históricos de MySQL; conserva cualquier respaldo existente si luego decides recuperarlos.
-> Django 6.1 exige **MySQL 8.4 o superior**. El MySQL de Docker Compose ya es 8.4; si usas uno instalado en tu equipo, debe ser 8.4+.
+Usa la URL PostgreSQL del proyecto Supabase y conserva `sslmode=require`. No subas el archivo `.env`.
 
 ### 2. Backend Django
 ```bash
@@ -51,7 +48,7 @@ python manage.py runserver
 - `migrate` crea el esquema, **no copia los registros de MySQL**. La base de Supabase se preparó sin registros históricos; si después necesitas recuperarlos, importa un respaldo antes de usarla con datos reales.
 - Salud del servicio: http://localhost:8000/api/health/
 - Swagger: http://localhost:8000/api/docs/
-- Pruebas: `python manage.py test`
+- Pruebas locales con SQLite: `$env:DB_ENGINE="sqlite"; python manage.py test; Remove-Item Env:DB_ENGINE`
 
 ### 3. Servicio de tiempo real (Node.js)
 ```bash
@@ -78,9 +75,9 @@ Variables opcionales en `frontend/.env` (ver `.env.example`): `VITE_API_URL` y `
 ```bash
 cp .env.example .env
 # Completa en .env: DJANGO_SECRET_KEY, JWT_SIGNING_KEY y REALTIME_HMAC_SECRET
-# (tres valores distintos; genéralos con el comando que indica el propio .env.example)
+# Completa también DATABASE_URL con la URL PostgreSQL de Supabase.
 docker compose up -d --build
-docker compose ps        # los 4 servicios deben aparecer "healthy"
+docker compose ps        # web, backend y realtime
 ```
 Abre http://localhost:8080. Solo se publica el servicio `web` (nginx):
 
@@ -95,9 +92,33 @@ Abre http://localhost:8080. Solo se publica el servicio `web` (nginx):
 (sin necesidad de asignarle el grupo). Desde ahí, en el panel → Seguridad y control → Usuarios, se crean el
 resto de cuentas. En desarrollo, el frontend (`npm run dev`) manda `/api` a Django por el proxy de Vite.
 
-En el Compose local, backend y realtime no tienen puertos públicos; el MySQL de origen escucha solo en `127.0.0.1`.
+Backend y realtime no tienen puertos públicos; PostgreSQL se conecta de forma cifrada a Supabase.
 Crear el primer usuario: `docker compose exec backend python manage.py createsuperuser`.
-Detener: `docker compose down` (los datos persisten en el volumen `mysql_data`; `down -v` los borra).
+Detener: `docker compose down`. El volumen MySQL anterior no se elimina; no uses `docker compose down -v` mientras necesites conservarlo.
+
+### Migrar datos existentes de MySQL
+
+Si MySQL nunca tuvo tablas ni datos, **omite toda esta sección**: no necesitas `MYSQL_SOURCE_URL`, exportación ni importación. Configura `DATABASE_URL` y ejecuta `python manage.py migrate`; Django creará las tablas en PostgreSQL.
+
+Esta exportación solo aplica si sí hay datos MySQL que conservar. En ese caso, la configuración nueva **no los copia automáticamente**. Usa una base Supabase vacía como destino; no ejecutes la importación si ya contiene datos que deban conservarse. Antes de cambiar el tráfico, detén las escrituras y respalda MySQL. Si el contenedor anterior sigue activo, puedes guardar un respaldo fuera del repositorio así:
+
+```powershell
+docker exec ghbus-db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction "$MYSQL_DATABASE" > /tmp/ghbus-mysql-backup.sql'
+$backup = Join-Path $env:TEMP "ghbus-mysql-backup.sql"
+docker cp ghbus-db:/tmp/ghbus-mysql-backup.sql $backup
+```
+
+En `backend/.env`, configura `DATABASE_URL` con Supabase y `MYSQL_SOURCE_URL` con la base MySQL anterior. Codifica como URL los caracteres especiales de ambas contraseñas. Luego, desde `backend/`, exporta, crea el esquema nuevo e importa:
+
+```powershell
+$fixture = Join-Path $env:TEMP "ghbus-mysql-data.json"
+python manage.py dumpdata --database=mysql_source --natural-foreign --natural-primary --exclude=sessions --output=$fixture
+python manage.py migrate
+python manage.py loaddata $fixture
+Remove-Item $fixture
+```
+
+Revisa los registros en PostgreSQL antes de desplegar la nueva configuración. Mantén la copia y el volumen MySQL hasta validar la aplicación. Nunca compartas las URLs de conexión ni las contraseñas.
 
 ## Autenticación y roles (Paso 9)
 - **Roles** (grupos de Django): administrador, despachador, cajero, conductor, cliente. Se crean solos con `migrate`.
@@ -135,7 +156,7 @@ y **Seguimiento de viajes** (también conductor, que ve solo sus viajes).
 - **Asignación sin cruces:** un vehículo o conductor no puede estar en dos viajes a la vez (margen entre viajes y descanso del conductor
   según *Configuración*). Se bloquea al vehículo inactivo, en mantenimiento, de otro servicio, o con **SOAT / revisión técnica** vencidos o ausentes;
   y al conductor inactivo, sin licencia vigente de categoría permitida, o en descanso/vacaciones. El servidor explica cada motivo y,
-  ante dos personas asignando a la vez, solo una gana (bloqueo de filas, probado con 10 hilos en MySQL).
+  ante dos personas asignando a la vez, solo una gana (bloqueo de filas, probado con 10 hilos en PostgreSQL).
 - **Estados:** Programado → Confirmado → En embarque → En ruta ⇄ Retrasado → Finalizado; Cancelado desde antes de salir. Retraso y cancelación exigen motivo;
   cada cambio queda en el historial y en la auditoría y se avisa en tiempo real (Socket.IO) a las pantallas del personal.
 - **Incidencias** (mecánica, retraso, accidente, clima, pasajero, otro): las de severidad alta generan aviso inmediato al personal.
