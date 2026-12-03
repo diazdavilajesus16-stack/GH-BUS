@@ -59,6 +59,14 @@ services:
       args:
         VITE_API_URL: /api
         VITE_REALTIME_URL: ""
+    environment:
+      PORT: "80"
+      PUBLIC_SCHEME: http
+      DNS_RESOLVER: 127.0.0.11
+      BACKEND_URL: http://backend:8000
+      BACKEND_HOST: backend:8000
+      REALTIME_URL: http://realtime:4000
+      REALTIME_HOST: realtime:4000
     container_name: ghbus-web
     restart: unless-stopped
     depends_on:

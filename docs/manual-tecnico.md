@@ -63,6 +63,8 @@ Este comando carga también el catálogo y añade `DEMO-001` con una plantilla i
 
 Para conectar Django a Supabase, configura `DB_ENGINE=postgresql` y `DATABASE_URL` en `backend/.env`. En Render, define la URL solo en las variables privadas del backend; no la expongas al frontend.
 
+En Render Free, el frontend enruta `/api`, `/admin`, `/static` y `/socket.io` mediante las URLs públicas de los servicios API y realtime, definidas en `render.yaml`; los servicios Free no reciben conexiones por la red privada. En desarrollo local, Docker Compose reemplaza esos destinos por los nombres `backend` y `realtime`. Mantén los tres servicios del Blueprint sincronizados con la misma rama.
+
 Las reglas de compra, asignación, embarque y caja se deben validar en Django; el navegador y Socket.IO solo presentan cambios.
 
 ## 5. Roles y relaciones de datos
