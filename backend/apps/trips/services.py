@@ -243,7 +243,7 @@ def _lanzar(conflictos, faltas):
 
 
 def _bloquear_viaje(viaje_id) -> Viaje:
-    return Viaje.objects.select_for_update().select_related("ruta", "tipo_servicio", "vehiculo").get(pk=viaje_id)
+    return Viaje.objects.select_for_update().get(pk=viaje_id)
 
 
 def _exigir_editable(viaje: Viaje, que: str):

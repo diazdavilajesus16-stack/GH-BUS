@@ -7,6 +7,7 @@ from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.db import connection, connections
 from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -147,6 +148,14 @@ class GeneracionTests(Base):
 
 
 class VehiculoTests(Base):
+    def test_assignment_lock_does_not_join_nullable_vehicle(self):
+        v = self.viaje()
+        with CaptureQueriesContext(connection) as captured:
+            services._bloquear_viaje(v.pk)
+
+        query = captured.captured_queries[0]["sql"].upper()
+        self.assertNotIn("LEFT OUTER JOIN", query)
+
     def test_asigna_y_deja_historial_y_auditoria(self):
         v = self.viaje()
         r = self.poner_vehiculo(v)
