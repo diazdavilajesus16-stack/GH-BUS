@@ -65,7 +65,7 @@ Yape/Visa no llaman a una pasarela: el estado confirmado y el QR son parte de la
 |---|---|---|
 | GET | `/health/` | Salud del backend. |
 | GET | `/assistant/destinations/` | Destinos públicos. |
-| POST | `/assistant/chat/` | Asistente; requiere configuración de proveedor para respuestas externas. |
+| POST | `/assistant/chat/` | Asistente; requiere `GEMINI_API_KEY` en el backend. `GEMINI_MODEL` es opcional; por defecto usa `gemini-3.6-flash`. |
 
 En las rutas marcadas como recurso, los métodos permitidos dependen del rol y del `ViewSet`; un `DELETE` no está habilitado para borrar registros de negocio.
 
